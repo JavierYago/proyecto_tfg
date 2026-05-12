@@ -23,7 +23,7 @@ function initWebSocket(server) {
     console.log(`[WS] Conectado: ${username}`);
 
     // Guardamos datos del jugador incluyendo avatar
-    players[username] = { ws, x: 0, y: 0, equipped: [], genero: 'hombre' };
+    players[username] = { ws, x: 0, y: 0, equipped: [], genero: 'hombre', role: userData.role };
 
     ws.send(JSON.stringify({ type: 'connected', yourId: username }));
     ws.send(JSON.stringify({ type: 'players', players: getPlayersState() }));
@@ -78,7 +78,8 @@ function getPlayersState() {
       x: data.x,
       y: data.y,
       equipped: data.equipped,
-      genero: data.genero
+      genero: data.genero,
+      role: data.role
     };
   }
   return state;
