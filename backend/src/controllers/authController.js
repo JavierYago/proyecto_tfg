@@ -28,7 +28,7 @@ const register = async (req, res) => {
       username,
       email,
       passwordHash,
-      role: role || 'student',
+      role: role || 'alumno',
     });
 
     // Crear documentos vacíos de inventario y stats vinculados al usuario
