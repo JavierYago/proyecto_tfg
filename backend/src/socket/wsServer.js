@@ -55,6 +55,7 @@ function initWebSocket(server) {
           }, ws);
           break;
         case 'new_activity':
+          console.log(`[WS] ${username} creó actividad. Jugadores conectados: ${Object.keys(players).join(', ')}`);
           // Retransmitimos la nueva actividad a TODOS los jugadores (incluyendo al profesor)
           broadcast({
             type: 'new_activity',
