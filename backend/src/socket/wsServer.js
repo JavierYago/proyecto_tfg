@@ -54,6 +54,17 @@ function initWebSocket(server) {
             direccion: msg.direccion || 'idle'
           }, ws);
           break;
+        case 'new_activity':
+          // Retransmitimos la nueva actividad a TODOS los jugadores (incluyendo al profesor)
+          broadcast({
+            type: 'new_activity',
+            actividad: msg.actividad   // { pregunta, respuesta, pos_x, pos_y, ... }
+          }, ws);
+          break;
+
+        case 'delete_activity':
+          broadcast({ type: 'delete_activity', pos_x: msg.pos_x, pos_y: msg.pos_y }, ws);
+          break;
 
         case 'chat':
           broadcast({ type: 'chat', username, text: msg.text }, ws);
