@@ -56,15 +56,11 @@ function initWebSocket(server) {
           break;
         case 'new_activity':
           console.log(`[WS] ${username} creó actividad. Jugadores conectados: ${Object.keys(players).join(', ')}`);
-          // Retransmitimos la nueva actividad a TODOS los jugadores (incluyendo al profesor)
-          broadcast({
-            type: 'new_activity',
-            actividad: msg.actividad   // { pregunta, respuesta, pos_x, pos_y, ... }
-          }, ws);
+          broadcast({ type: 'new_activity', actividad: msg.actividad }); // ← sin exclusión
           break;
 
         case 'delete_activity':
-          broadcast({ type: 'delete_activity', pos_x: msg.pos_x, pos_y: msg.pos_y }, ws);
+          broadcast({ type: 'delete_activity', pos_x: msg.pos_x, pos_y: msg.pos_y }); // ← sin exclusión
           break;
 
         case 'chat':
