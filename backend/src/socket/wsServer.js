@@ -1,5 +1,6 @@
 const { WebSocketServer } = require('ws');
 const jwt = require('jsonwebtoken');
+const Activity = require('../models/Activity');
 
 const players = {};
 
@@ -19,6 +20,16 @@ function initWebSocket(server) {
     }
 
     const username = userData.username;
+
+    // Comprobamos si el usuario ya está conectado
+    if (players[username]) {
+        ws.send(JSON.stringify({
+            type: 'session_error',
+            message: 'Tu cuenta ya está activa en otro dispositivo.'
+        }));
+        ws.close(1008, 'Sesión duplicada');
+        return;
+    }
     ws.username = username;
     console.log(`[WS] Conectado: ${username}`);
 
@@ -29,7 +40,7 @@ function initWebSocket(server) {
     ws.send(JSON.stringify({ type: 'players', players: getPlayersState() }));
     broadcast({ type: 'players', players: getPlayersState() }, ws);
 
-    ws.on('message', (data) => {
+    ws.on('message', async (data) => {
       let msg;
       try { msg = JSON.parse(data); } catch { return; }
 
@@ -54,14 +65,50 @@ function initWebSocket(server) {
             direccion: msg.direccion || 'idle'
           }, ws);
           break;
-        case 'new_activity':
-          console.log(`[WS] ${username} creó actividad. Jugadores conectados: ${Object.keys(players).join(', ')}`);
-          broadcast({ type: 'new_activity', actividad: msg.actividad }); // ← sin exclusión
-          break;
+        case 'new_activity': {
+          const act = msg.actividad;
+          // Guardamos en MongoDB
+          await Activity.create({
+            activityId:      act.activityId,
+            pregunta:        act.pregunta,
+            respuesta:       act.respuesta,
+            asignatura:      act.asignatura      || '',
+            porcentaje_nota: act.porcentaje_nota || 0,
+            monedas_premio:  act.monedas_premio  || 0,
+            pos_x:           act.pos_x,
+            pos_y:           act.pos_y,
+            creadoPor:       username,
+          }).catch(e => console.error('[WS] Error guardando actividad:', e));
 
-        case 'delete_activity':
-          broadcast({ type: 'delete_activity', pos_x: msg.pos_x, pos_y: msg.pos_y }); // ← sin exclusión
+          // Broadcast a todos (incluido el profesor)
+          broadcast({ type: 'new_activity', actividad: act });
           break;
+        }
+
+        case 'update_activity': {
+          const act = msg.actividad;
+          await Activity.updateOne(
+            { activityId: act.activityId },
+            {
+              pregunta:        act.pregunta,
+              respuesta:       act.respuesta,
+              asignatura:      act.asignatura,
+              porcentaje_nota: act.porcentaje_nota,
+              monedas_premio:  act.monedas_premio,
+            }
+          ).catch(e => console.error('[WS] Error actualizando actividad:', e));
+
+          broadcast({ type: 'activity_updated', actividad: act });
+          break;
+        }
+
+        case 'delete_activity': {
+          await Activity.deleteOne({ activityId: msg.activityId })
+            .catch(e => console.error('[WS] Error borrando actividad:', e));
+
+          broadcast({ type: 'delete_activity', activityId: msg.activityId });
+          break;
+        }
 
         case 'chat':
           broadcast({ type: 'chat', username, text: msg.text }, ws);
