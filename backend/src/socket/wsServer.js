@@ -23,12 +23,16 @@ function initWebSocket(server) {
 
     // Comprobamos si el usuario ya está conectado
     if (players[username]) {
-        ws.send(JSON.stringify({
-            type: 'session_error',
-            message: 'Tu cuenta ya está activa en otro dispositivo.'
-        }));
-        ws.close(1008, 'Sesión duplicada');
-        return;
+      console.log(`[WS] Sesión duplicada detectada para: ${username}`);  // ← para confirmar
+      const msg = JSON.stringify({
+          type: 'session_error',
+          message: 'Tu cuenta ya está activa en otro dispositivo.'
+      });
+      // Enviamos el mensaje y esperamos 200ms antes de cerrar para que llegue
+      ws.send(msg, () => {
+          ws.close(1008, 'Sesión duplicada');
+      });
+      return;
     }
     ws.username = username;
     console.log(`[WS] Conectado: ${username}`);
