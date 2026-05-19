@@ -23,16 +23,21 @@ function initWebSocket(server) {
 
     // Comprobamos si el usuario ya está conectado
     if (players[username]) {
-      console.log(`[WS] Sesión duplicada detectada para: ${username}`);  // ← para confirmar
+      console.log(`[WS] Intento de clon bloqueado para: ${username}`);
+      
       const msg = JSON.stringify({
           type: 'session_error',
           message: 'Tu cuenta ya está activa en otro dispositivo.'
       });
-      // Enviamos el mensaje y esperamos 200ms antes de cerrar para que llegue
-      ws.send(msg, () => {
+      
+      ws.send(msg);
+      
+      // Esperamos 1 segundo entero antes de cerrar para que Godot lea el JSON
+      setTimeout(() => {
           ws.close(1008, 'Sesión duplicada');
-      });
-      return;
+      }, 1000);
+      
+      return; // El return evita que este Javi fantasma se guarde en el diccionario
     }
     ws.username = username;
     console.log(`[WS] Conectado: ${username}`);
