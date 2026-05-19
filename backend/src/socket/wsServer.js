@@ -25,19 +25,19 @@ function initWebSocket(server) {
     if (players[username]) {
       console.log(`[WS] Intento de clon bloqueado para: ${username}`);
       
-      const msg = JSON.stringify({
+      ws.send(JSON.stringify({
           type: 'session_error',
           message: 'Tu cuenta ya está activa en otro dispositivo.'
-      });
+      }));
       
-      ws.send(msg);
-      
-      // Esperamos 1 segundo entero antes de cerrar para que Godot lea el JSON
+      // TRUCO MAGISTRAL: No cerramos el socket aquí. 
+      // Dejamos que Godot lea el JSON con calma y cambie de escena él mismo.
+      // Ponemos un seguro de 5 segundos solo por si la pestaña se cuelga.
       setTimeout(() => {
-          ws.close(1008, 'Sesión duplicada');
-      }, 1000);
+          if (ws.readyState === 1) ws.close(1008, 'Sesión duplicada');
+      }, 5000);
       
-      return; // El return evita que este Javi fantasma se guarde en el diccionario
+      return; // Súper importante: evitamos que este clon entre a la lista 'players'
     }
     ws.username = username;
     console.log(`[WS] Conectado: ${username}`);
@@ -126,9 +126,12 @@ function initWebSocket(server) {
     });
 
     ws.on('close', () => {
-      console.log(`[WS] Desconectado: ${username}`);
-      delete players[username];
-      broadcast({ type: 'players', players: getPlayersState() });
+      // FIX: Solo borramos a Javi si el socket que se acaba de cerrar es el del Javi legítimo.
+      if (players[username] && players[username].ws === ws) {
+          console.log(`[WS] Desconectado: ${username}`);
+          delete players[username];
+          broadcast({ type: 'players', players: getPlayersState() });
+      }
     });
   });
 
